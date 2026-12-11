@@ -198,6 +198,51 @@ body::before {
 .day-note-btn { font-size:0.63rem;color:var(--text-dim);cursor:pointer;padding:0.15rem 0.3rem;border-radius:2px;transition:all 0.2s;border:none;background:none;font-family:var(--ff-mono); }
 .day-note-btn:hover { color:var(--accent); }
 .day-note-btn.has-note { color:var(--accent2); }
+
+/* ── GÜN DEĞERLENDİRME / DAMGA ── */
+.day-col { position:relative; }
+.day-actions { display:flex;gap:0.25rem;align-items:center;flex-wrap:wrap;margin-top:0.2rem; }
+.day-rate-btn { font-size:0.63rem;color:var(--text-dim);cursor:pointer;padding:0.15rem 0.3rem;border-radius:2px;transition:all 0.2s;border:none;background:none;font-family:var(--ff-mono); }
+.day-rate-btn:hover { color:var(--accent); }
+.day-rate-btn.has-rating { color:var(--accent2); }
+@media (max-width:768px) {
+  .day-actions { margin-left:auto;flex-wrap:nowrap;margin-top:0; }
+  .day-note-btn { margin-left:0; }
+  .day-stamp { top:0.35rem !important;right:9.5rem !important; }
+}
+.day-col.rated { outline:2px solid var(--rc);outline-offset:-2px; }
+.day-col.rated-iyi { animation:goldGlow 2.4s ease-in-out infinite; }
+@keyframes goldGlow {
+  0%,100% { box-shadow:inset 0 0 10px rgba(255,200,46,0.22),0 0 6px rgba(255,200,46,0.25); }
+  50% { box-shadow:inset 0 0 26px rgba(255,200,46,0.5),0 0 16px rgba(255,200,46,0.6); }
+}
+.day-stamp {
+  position:absolute;top:0.4rem;right:0.4rem;z-index:4;pointer-events:none;user-select:none;-webkit-user-select:none;
+  font-family:var(--ff-mono);font-weight:800;font-size:0.8rem;letter-spacing:0.14em;line-height:1;
+  color:var(--rc);padding:0.18rem 0.45rem;border:3px solid var(--rc);border-radius:5px;
+  outline:1.5px solid var(--rc);outline-offset:2px;background:rgba(0,0,0,0.25);opacity:0.92;
+  transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rot,-10deg));
+}
+@keyframes stampIn {
+  0%   { opacity:0;transform:translate(var(--dx,0px),var(--dy,0px)) rotate(calc(var(--rot,-10deg) + 14deg)) scale(3); }
+  55%  { opacity:1;transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rot,-10deg)) scale(0.9); }
+  72%  { opacity:1;transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rot,-10deg)) scale(1.06); }
+  100% { opacity:0.92;transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rot,-10deg)) scale(1); }
+}
+.day-rate-pop {
+  position:fixed;z-index:900;background:var(--surface3);border:1px solid var(--border2);border-radius:10px;
+  padding:0.4rem;display:flex;flex-direction:column;gap:0.25rem;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,0.6);
+}
+.day-rate-opt {
+  display:flex;align-items:center;gap:0.55rem;padding:0.5rem 0.65rem;border-radius:7px;cursor:pointer;
+  background:transparent;border:1px solid var(--border);color:var(--text);font-family:var(--ff-body);font-size:0.8rem;text-align:left;transition:all 0.15s;
+}
+.day-rate-opt:hover,.day-rate-opt.current { border-color:var(--oc);background:linear-gradient(rgba(255,255,255,0.04),rgba(255,255,255,0.04)); }
+.day-rate-dot { width:0.7rem;height:0.7rem;border-radius:50%;background:var(--oc);flex-shrink:0;box-shadow:0 0 6px var(--oc); }
+.day-rate-name { font-weight:600;flex:1; }
+.day-rate-range { font-family:var(--ff-mono);font-size:0.68rem;color:var(--text-muted); }
+.day-rate-clear { background:none;border:none;color:var(--text-dim);font-size:0.7rem;font-family:var(--ff-mono);cursor:pointer;padding:0.3rem;text-align:center; }
+.day-rate-clear:hover { color:#e05c7a; }
 .day-tasks { flex:1;padding:0.4rem;display:flex;flex-direction:column;gap:0.3rem;min-height:60px; }
 .day-tasks.drag-over { background:rgba(196,163,90,0.06); }
 .day-tasks.drag-possible,#pool-tasks.drag-possible { outline:1px dashed rgba(196,163,90,0.3);outline-offset:-1px;background:rgba(196,163,90,0.02); }
@@ -1148,7 +1193,7 @@ function subscribeData() {
     _tasks=s.docs.map(d=>({id:d.id,...d.data()})); renderAll(); checkWeekArchive();
   });
   _unsubNotes = onSnapshot(collection(_db,`users/${_uid}/dayNotes`), s => {
-    _dayNotes={}; s.docs.forEach(d=>{ const data=d.data()||{}; _dayNotes[d.id]={ text: typeof data.text==='string' ? data.text : '', hours: data.hours==null ? '' : String(data.hours) }; }); renderAll();
+    _dayNotes={}; s.docs.forEach(d=>{ const data=d.data()||{}; _dayNotes[d.id]={ text: typeof data.text==='string' ? data.text : '', hours: data.hours==null ? '' : String(data.hours), rating: typeof data.rating==='string' ? data.rating : '', ratingAngle: Number(data.ratingAngle)||0, ratingDx: Number(data.ratingDx)||0, ratingDy: Number(data.ratingDy)||0 }; }); renderAll();
   });
   _unsubArchive = onSnapshot(collection(_db,`users/${_uid}/archivedWeeks`), s => {
     _archivedWeeks=s.docs.map(d=>({id:d.id,...d.data()})); renderArchive();
@@ -1272,7 +1317,10 @@ function createDayCol(date) {
       <div class="day-date ${isToday(date)?'today':''}">${date.getDate()}</div>
       <div class="day-progress">${pct}%</div>
       <div class="day-progress-bar"><div class="day-progress-fill" style="width:${pct}%"></div></div>
-      <button class="day-note-btn ${(note||hoursLabel)?'has-note':''}" onclick="openDayNote('${key}','${DAYS_TR[di]} ${date.getDate()}')">${(note||hoursLabel)?'✦ not':'+ not'}</button>
+      <div class="day-actions">
+        <button class="day-rate-btn ${getDayRatingEntry(key)?'has-rating':''}" onclick="openDayRate(event,'${key}')">${getDayRatingEntry(key)?'✦ değerlendir':'değerlendir'}</button>
+        <button class="day-note-btn ${(note||hoursLabel)?'has-note':''}" onclick="openDayNote('${key}','${DAYS_TR[di]} ${date.getDate()}')">${(note||hoursLabel)?'✦ not':'+ not'}</button>
+      </div>
     </div>
     ${(note||hoursLabel)?`<div class="day-meta-stack">${hoursLabel?`<div class="day-hours-display">${escHtml(hoursLabel)}</div>`:''}${note?`<div class="day-note-display">${escHtml(note)}</div>`:''}</div>`:''}
     <div class="day-tasks" id="day-${key}"
@@ -1283,6 +1331,7 @@ function createDayCol(date) {
     </div>`;
   const td=col.querySelector(`#day-${key}`);
   dayTasks.forEach(t=>td.appendChild(createTaskCard(t)));
+  applyDayRating(col, getDayRatingEntry(key), key, true);
   return col;
 }
 
@@ -1584,7 +1633,7 @@ function createArchiveDayCol(date, dayTasks, note, weekId) {
       <div class="day-date">${date.getDate()}</div>
       <div class="day-progress">${pct}%</div>
       <div class="day-progress-bar"><div class="day-progress-fill" style="width:${pct}%"></div></div>
-      <button class="day-note-btn ${(noteText||hoursLabel)?'has-note':''}" disabled>${(noteText||hoursLabel)?'✦ not':'+ not'}</button>
+      <div class="day-actions"><button class="day-note-btn ${(noteText||hoursLabel)?'has-note':''}" disabled>${(noteText||hoursLabel)?'✦ not':'+ not'}</button></div>
     </div>
     ${(noteText||hoursLabel)?`<div class="day-meta-stack">${hoursLabel?`<div class="day-hours-display">${escHtml(hoursLabel)}</div>`:''}${noteText?`<div class="day-note-display">${escHtml(noteText)}</div>`:''}</div>`:''}
     <div class="day-tasks">${dayTasks.length===0?'<div class="empty-drop">—</div>':''}</div>`;
@@ -1592,6 +1641,7 @@ function createArchiveDayCol(date, dayTasks, note, weekId) {
   [...dayTasks].sort((a,b)=>(a.order??a.createdAt??0)-(b.order??b.createdAt??0)).forEach(t=>{
     td.appendChild(createTaskCard({...t,_archiveView:true,_archiveWeekId:weekId}));
   });
+  if(note && typeof note==='object' && note.rating) applyDayRating(col, note, key, false);
   return col;
 }
 
@@ -2060,14 +2110,142 @@ document.getElementById('save-day-note-btn').onclick=async()=>{
   const{doc,setDoc,deleteDoc}=_firestore;
   const ref=doc(_db,`users/${_uid}/dayNotes`,_currentDayNoteKey);
   if(text || hasHours){
-    await setDoc(ref,{text,hours:hoursValue});
+    await setDoc(ref,{text,hours:hoursValue},{merge:true});
   }else{
-    try{await deleteDoc(ref);}catch(e){}
-    delete _dayNotes[_currentDayNoteKey];
+    const cur=_dayNotes[_currentDayNoteKey];
+    if(cur && cur.rating){
+      // Damga varsa dokümanı silme, sadece not/saati boşalt
+      await setDoc(ref,{text:'',hours:''},{merge:true});
+    }else{
+      try{await deleteDoc(ref);}catch(e){}
+      delete _dayNotes[_currentDayNoteKey];
+    }
   }
   closeModal('day-note-modal');
   showToast(text || hasHours ? 'Gün bilgisi kaydedildi' : 'Gün bilgisi silindi');
 };
+
+// ══════════════════════════════════════════
+// GÜN DEĞERLENDİRME (DAMGA)
+// ══════════════════════════════════════════
+const DAY_RATINGS = {
+  iyi:    { label:'İYİ',    name:'İyi gün',    range:'10-12 saat',   color:'#ffc82e' },
+  normal: { label:'NORMAL', name:'Normal gün', range:'8-10 saat',    color:'#7fd8f0' },
+  kotu:   { label:'KÖTÜ',   name:'Kötü gün',   range:'6-8 saat',     color:'#b9bdc9' },
+  les:    { label:'LEŞ',    name:'LEŞ gün',    range:'6 saatten az', color:'#8b5a2b' }
+};
+let _stampAnim={key:null,t0:0};
+let _ratePopHandlers=null;
+
+function getDayRatingEntry(key){
+  const r=_dayNotes[key];
+  return (r && typeof r==='object' && r.rating && DAY_RATINGS[r.rating]) ? r : null;
+}
+function stampAnimElapsed(key){
+  if(_stampAnim.key!==key) return null;
+  const e=performance.now()-_stampAnim.t0;
+  return e<700 ? e : null;
+}
+
+// Gün kolonuna outline + damga uygular (canlı ve arşiv için ortak)
+function applyDayRating(col, entry, key, animate){
+  if(!entry || !entry.rating || !DAY_RATINGS[entry.rating]) return;
+  const r=DAY_RATINGS[entry.rating];
+  col.classList.add('rated','rated-'+entry.rating);
+  col.style.setProperty('--rc',r.color);
+  const st=document.createElement('div');
+  st.className='day-stamp';
+  st.textContent=r.label;
+  st.style.setProperty('--rot',(entry.ratingAngle||-10)+'deg');
+  st.style.setProperty('--dx',(entry.ratingDx||0)+'px');
+  st.style.setProperty('--dy',(entry.ratingDy||0)+'px');
+  if(animate){
+    const el=stampAnimElapsed(key);
+    if(el!==null){
+      st.style.animation='stampIn 0.6s cubic-bezier(0.2,0.9,0.3,1.15) both';
+      st.style.animationDelay='-'+Math.round(el)+'ms';
+    }
+  }
+  const header=col.querySelector('.day-header');
+  if(header) header.appendChild(st);
+}
+
+function closeDayRatePop(){
+  const pop=document.getElementById('day-rate-pop');
+  if(pop) pop.remove();
+  if(_ratePopHandlers){
+    document.removeEventListener('mousedown',_ratePopHandlers.outside,true);
+    document.removeEventListener('touchstart',_ratePopHandlers.outside,true);
+    document.removeEventListener('keydown',_ratePopHandlers.key);
+    window.removeEventListener('scroll',_ratePopHandlers.scroll,true);
+    _ratePopHandlers=null;
+  }
+}
+
+function openDayRate(ev,key){
+  if(_isGuest) return;
+  ev.stopPropagation();
+  const btn=ev.currentTarget;
+  _snd('click');
+  closeDayRatePop();
+  const cur=getDayRatingEntry(key);
+  const pop=document.createElement('div');
+  pop.className='day-rate-pop';
+  pop.id='day-rate-pop';
+  pop.innerHTML=Object.entries(DAY_RATINGS).map(([k,r])=>
+    `<button class="day-rate-opt ${cur&&cur.rating===k?'current':''}" style="--oc:${r.color}" onclick="selectDayRating('${key}','${k}')">
+      <span class="day-rate-dot"></span><span class="day-rate-name">${r.name}</span><span class="day-rate-range">${r.range}</span>
+    </button>`).join('') + (cur?`<button class="day-rate-clear" onclick="clearDayRating('${key}')">damgayı kaldır</button>`:'');
+  document.body.appendChild(pop);
+  const rect=btn.getBoundingClientRect();
+  const pw=pop.offsetWidth, ph=pop.offsetHeight;
+  const left=Math.min(Math.max(8,rect.left),window.innerWidth-pw-8);
+  let top=rect.bottom+6;
+  if(top+ph>window.innerHeight-8) top=Math.max(8,rect.top-ph-6);
+  pop.style.left=left+'px';
+  pop.style.top=top+'px';
+  _ratePopHandlers={
+    outside:(e)=>{ if(!pop.contains(e.target)) closeDayRatePop(); },
+    key:(e)=>{ if(e.key==='Escape') closeDayRatePop(); },
+    scroll:()=>closeDayRatePop()
+  };
+  setTimeout(()=>{
+    if(!_ratePopHandlers) return;
+    document.addEventListener('mousedown',_ratePopHandlers.outside,true);
+    document.addEventListener('touchstart',_ratePopHandlers.outside,true);
+    document.addEventListener('keydown',_ratePopHandlers.key);
+    window.addEventListener('scroll',_ratePopHandlers.scroll,true);
+  },0);
+}
+
+async function selectDayRating(key,rating){
+  closeDayRatePop();
+  if(_isGuest || !DAY_RATINGS[rating]) return;
+  _snd('save');
+  // Her damga biraz farklı dursun: açı (6–22° sağa/sola), hafif kayma
+  const sign=Math.random()<0.5?-1:1;
+  const angle=Math.round(sign*(6+Math.random()*16));
+  const dx=Math.round((Math.random()*2-1)*8);
+  const dy=Math.round((Math.random()*2-1)*5);
+  _stampAnim={key,t0:performance.now()};
+  const{doc,setDoc}=_firestore;
+  try{
+    await setDoc(doc(_db,`users/${_uid}/dayNotes`,key),{rating,ratingAngle:angle,ratingDx:dx,ratingDy:dy},{merge:true});
+  }catch(e){
+    _stampAnim={key:null,t0:0};
+    showToast('Kaydedilemedi: '+e.message);
+  }
+}
+
+async function clearDayRating(key){
+  closeDayRatePop();
+  if(_isGuest) return;
+  _snd('delete');
+  const{doc,setDoc}=_firestore;
+  try{
+    await setDoc(doc(_db,`users/${_uid}/dayNotes`,key),{rating:null,ratingAngle:null,ratingDx:null,ratingDy:null},{merge:true});
+  }catch(e){ showToast('Kaldırılamadı: '+e.message); }
+}
 
 // ══════════════════════════════════════════
 // NAVIGATION
