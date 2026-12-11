@@ -210,14 +210,36 @@ body::before {
   .day-note-btn { margin-left:0; }
   .day-stamp { top:0.35rem !important;right:9.5rem !important; }
 }
-.day-col.rated { outline:2px solid var(--rc);outline-offset:-2px; }
-.day-col.rated-iyi { animation:goldGlow 2.4s ease-in-out infinite; }
-@keyframes goldGlow {
-  0%,100% { box-shadow:inset 0 0 10px rgba(255,200,46,0.22),0 0 6px rgba(255,200,46,0.25); }
-  50% { box-shadow:inset 0 0 26px rgba(255,200,46,0.5),0 0 16px rgba(255,200,46,0.6); }
+/* Değerlendirilmiş gün: damga rengine göre gradyanlı zemin (+ varsa o derece özel foto) */
+.day-col.rated {
+  background-image:linear-gradient(165deg,rgba(var(--rc-rgb),0.30) 0%,rgba(var(--rc-rgb),0.05) 55%,rgba(var(--rc-rgb),0.22) 100%),var(--photo,none);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
 }
+.day-col.rated-iyi { --photo:var(--photo-iyi,none); }
+.day-col.rated-normal { --photo:var(--photo-normal,none); }
+.day-col.rated-kotu { --photo:var(--photo-kotu,none); }
+.day-col.rated-les { --photo:var(--photo-les,none); }
+/* Çerçeve: sütunun tam içinde, başlığın da üstünde; komşu günlerle çakışmaz */
+.day-frame {
+  position:absolute;inset:1px;z-index:9;pointer-events:none;border-radius:inherit;overflow:hidden;
+  padding:3px;box-sizing:border-box;background:var(--rc);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+}
+/* İyi gün: çerçevenin içinde sürekli dönen metalik altın dalga (yanıp sönme yok) */
+.day-frame.gold { background:transparent; }
+.day-frame-gold {
+  position:absolute;left:50%;top:50%;
+  width:var(--ring-size,1400px);height:var(--ring-size,1400px);
+  margin:calc(var(--ring-size,1400px) / -2) 0 0 calc(var(--ring-size,1400px) / -2);
+  background:conic-gradient(from 0deg,#7d5a10 0deg,#a97b1c 40deg,#d9a82e 80deg,#f6d675 110deg,#fff7cf 125deg,#f6d675 140deg,#d9a82e 170deg,#a97b1c 215deg,#7d5a10 260deg,#8f6716 300deg,#b88a24 330deg,#7d5a10 360deg);
+  animation:goldSweep 5s linear infinite;
+}
+@keyframes goldSweep { to { transform:rotate(360deg); } }
 .day-stamp {
-  position:absolute;top:0.4rem;right:0.4rem;z-index:4;pointer-events:none;user-select:none;-webkit-user-select:none;
+  position:absolute;top:0.4rem;right:0.8rem;z-index:4;pointer-events:none;user-select:none;-webkit-user-select:none;
   font-family:var(--ff-mono);font-weight:800;font-size:0.8rem;letter-spacing:0.14em;line-height:1;
   color:var(--rc);padding:0.18rem 0.45rem;border:3px solid var(--rc);border-radius:5px;
   outline:1.5px solid var(--rc);outline-offset:2px;background:rgba(0,0,0,0.25);opacity:0.92;
@@ -237,7 +259,8 @@ body::before {
   display:flex;align-items:center;gap:0.55rem;padding:0.5rem 0.65rem;border-radius:7px;cursor:pointer;
   background:transparent;border:1px solid var(--border);color:var(--text);font-family:var(--ff-body);font-size:0.8rem;text-align:left;transition:all 0.15s;
 }
-.day-rate-opt:hover,.day-rate-opt.current { border-color:var(--oc);background:linear-gradient(rgba(255,255,255,0.04),rgba(255,255,255,0.04)); }
+.day-rate-opt { background:linear-gradient(90deg,rgba(var(--oc-rgb),0.20),rgba(var(--oc-rgb),0.02) 70%); }
+.day-rate-opt:hover,.day-rate-opt.current { border-color:var(--oc);background:linear-gradient(90deg,rgba(var(--oc-rgb),0.38),rgba(var(--oc-rgb),0.06) 80%); }
 .day-rate-dot { width:0.7rem;height:0.7rem;border-radius:50%;background:var(--oc);flex-shrink:0;box-shadow:0 0 6px var(--oc); }
 .day-rate-name { font-weight:600;flex:1; }
 .day-rate-range { font-family:var(--ff-mono);font-size:0.68rem;color:var(--text-muted); }
@@ -2129,13 +2152,111 @@ document.getElementById('save-day-note-btn').onclick=async()=>{
 // GÜN DEĞERLENDİRME (DAMGA)
 // ══════════════════════════════════════════
 const DAY_RATINGS = {
-  iyi:    { label:'İYİ',    name:'İyi gün',    range:'10-12 saat',   color:'#ffc82e' },
-  normal: { label:'NORMAL', name:'Normal gün', range:'8-10 saat',    color:'#7fd8f0' },
-  kotu:   { label:'KÖTÜ',   name:'Kötü gün',   range:'6-8 saat',     color:'#b9bdc9' },
-  les:    { label:'LEŞ',    name:'LEŞ gün',    range:'6 saatten az', color:'#8b5a2b' }
+  iyi:    { label:'İYİ',    name:'İyi gün',    range:'10-12 saat',   color:'#ffc82e', rgb:'255,200,46'  },
+  normal: { label:'NORMAL', name:'Normal gün', range:'8-10 saat',    color:'#7fd8f0', rgb:'127,216,240' },
+  kotu:   { label:'KÖTÜ',   name:'Kötü gün',   range:'6-8 saat',     color:'#b9bdc9', rgb:'185,189,201' },
+  les:    { label:'LEŞ',    name:'LEŞ gün',    range:'6 saatten az', color:'#8b5a2b', rgb:'139,90,43'   }
+};
+// Her değerlendirmeye özel ses ve foto: dosyaları GitHub reposuna bu yollara/adlarla koyman yeterli.
+// Dosya yoksa ses otomatik sentezlenen varsayılana, foto ise sadece renk gradyanına düşer.
+const RATING_MEDIA = {
+  iyi:    { sound:'sounds/iyi.mp3',    photo:'photos/iyi.jpg'    },
+  normal: { sound:'sounds/normal.mp3', photo:'photos/normal.jpg' },
+  kotu:   { sound:'sounds/kotu.mp3',   photo:'photos/kotu.jpg'   },
+  les:    { sound:'sounds/les.mp3',    photo:'photos/les.jpg'    }
 };
 let _stampAnim={key:null,t0:0};
 let _ratePopHandlers=null;
+const _ratingSoundOk={};
+
+// Fotolar varsa yükle, renk gradyanının altına koyacak şekilde CSS değişkenine bağla
+function initRatingPhotos(){
+  Object.entries(RATING_MEDIA).forEach(([k,m])=>{
+    const img=new Image();
+    img.onload=()=>{
+      document.documentElement.style.setProperty('--photo-'+k,`linear-gradient(rgba(12,12,20,0.58),rgba(12,12,20,0.58)),url("${m.photo}")`);
+    };
+    img.onerror=()=>{};
+    img.src=m.photo;
+  });
+}
+initRatingPhotos();
+
+// Damganın "tok" vuruş sesi (tüm değerlendirmelerde ortak)
+function stampThud(ctx,dest,at){
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type='sine';
+  o.frequency.setValueAtTime(140,at);
+  o.frequency.exponentialRampToValueAtTime(40,at+0.14);
+  g.gain.setValueAtTime(0.0001,at);
+  g.gain.exponentialRampToValueAtTime(0.5,at+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,at+0.18);
+  o.connect(g); g.connect(dest);
+  o.start(at); o.stop(at+0.2);
+  const len=Math.floor(ctx.sampleRate*0.05);
+  const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const s=ctx.createBufferSource(); s.buffer=buf;
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=900;
+  const ng=ctx.createGain(); ng.gain.value=0.35;
+  s.connect(lp); lp.connect(ng); ng.connect(dest);
+  s.start(at);
+}
+
+// Özel dosya yoksa devreye giren, her değerlendirmeye ayrı karakterli sentez ses
+function synthRatingSound(rating){
+  try{
+    const ctx=_ctx;
+    if(ctx.state==='suspended') ctx.resume();
+    const t=ctx.currentTime;
+    const master=ctx.createGain(); master.gain.value=0.9; master.connect(ctx.destination);
+    stampThud(ctx,master,t);
+    const tone=(freq,start,dur,type,vol,glideTo)=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type=type; o.frequency.setValueAtTime(freq,start);
+      if(glideTo) o.frequency.exponentialRampToValueAtTime(glideTo,start+dur);
+      g.gain.setValueAtTime(0.0001,start);
+      g.gain.exponentialRampToValueAtTime(vol,start+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+      o.connect(g); g.connect(master);
+      o.start(start); o.stop(start+dur+0.02);
+    };
+    if(rating==='iyi'){
+      [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>{
+        tone(f,t+0.05+i*0.07,0.55,'triangle',0.16);
+        tone(f*2,t+0.05+i*0.07,0.35,'sine',0.05);
+      });
+    } else if(rating==='normal'){
+      tone(440,t+0.04,0.35,'sine',0.16);
+      tone(659.25,t+0.16,0.5,'sine',0.14);
+    } else if(rating==='kotu'){
+      tone(329.63,t+0.04,0.4,'triangle',0.17);
+      tone(261.63,t+0.22,0.65,'triangle',0.17,246.94);
+    } else {
+      tone(110,t+0.02,0.9,'sawtooth',0.14,55);
+      tone(116.5,t+0.02,0.9,'sawtooth',0.10,52);
+      tone(73.4,t+0.5,0.9,'square',0.07,41);
+    }
+  }catch(e){}
+}
+
+// Önce o değerlendirmeye özel dosyayı dener, yoksa sentez sese düşer
+function playRatingSound(rating){
+  const media=RATING_MEDIA[rating];
+  if(!media) return;
+  let fell=false;
+  const fallback=()=>{ if(fell) return; fell=true; synthRatingSound(rating); };
+  if(_ratingSoundOk[rating]===false){ fallback(); return; }
+  try{
+    const a=new Audio(media.sound);
+    a.volume=0.9;
+    a.addEventListener('error',()=>{ _ratingSoundOk[rating]=false; fallback(); },{once:true});
+    a.addEventListener('playing',()=>{ _ratingSoundOk[rating]=true; },{once:true});
+    const p=a.play();
+    if(p && p.catch) p.catch(()=>{ if(_ratingSoundOk[rating]!==true) fallback(); });
+  }catch(e){ fallback(); }
+}
 
 function getDayRatingEntry(key){
   const r=_dayNotes[key];
@@ -2153,6 +2274,19 @@ function applyDayRating(col, entry, key, animate){
   const r=DAY_RATINGS[entry.rating];
   col.classList.add('rated','rated-'+entry.rating);
   col.style.setProperty('--rc',r.color);
+  col.style.setProperty('--rc-rgb',r.rgb);
+  const frame=document.createElement('div');
+  frame.className='day-frame'+(entry.rating==='iyi'?' gold':'');
+  if(entry.rating==='iyi'){
+    frame.innerHTML='<i class="day-frame-gold"></i>';
+    // Dönen altın dalga, kolonun köşegeninden büyük bi kareyle çerçeveyi tam kaplasın
+    requestAnimationFrame(()=>{
+      if(!col.isConnected) return;
+      const rc=col.getBoundingClientRect();
+      frame.style.setProperty('--ring-size',Math.ceil(Math.hypot(rc.width,rc.height)*1.05)+'px');
+    });
+  }
+  col.appendChild(frame);
   const st=document.createElement('div');
   st.className='day-stamp';
   st.textContent=r.label;
@@ -2193,7 +2327,7 @@ function openDayRate(ev,key){
   pop.className='day-rate-pop';
   pop.id='day-rate-pop';
   pop.innerHTML=Object.entries(DAY_RATINGS).map(([k,r])=>
-    `<button class="day-rate-opt ${cur&&cur.rating===k?'current':''}" style="--oc:${r.color}" onclick="selectDayRating('${key}','${k}')">
+    `<button class="day-rate-opt ${cur&&cur.rating===k?'current':''}" style="--oc:${r.color};--oc-rgb:${r.rgb}" onclick="selectDayRating('${key}','${k}')">
       <span class="day-rate-dot"></span><span class="day-rate-name">${r.name}</span><span class="day-rate-range">${r.range}</span>
     </button>`).join('') + (cur?`<button class="day-rate-clear" onclick="clearDayRating('${key}')">damgayı kaldır</button>`:'');
   document.body.appendChild(pop);
@@ -2221,13 +2355,14 @@ function openDayRate(ev,key){
 async function selectDayRating(key,rating){
   closeDayRatePop();
   if(_isGuest || !DAY_RATINGS[rating]) return;
-  _snd('save');
   // Her damga biraz farklı dursun: açı (6–22° sağa/sola), hafif kayma
   const sign=Math.random()<0.5?-1:1;
   const angle=Math.round(sign*(6+Math.random()*16));
-  const dx=Math.round((Math.random()*2-1)*8);
+  const dx=Math.round((Math.random()*2-1)*5);
   const dy=Math.round((Math.random()*2-1)*5);
   _stampAnim={key,t0:performance.now()};
+  // Ses, damganın çarptığı ana (animasyonun ~%55'i) denk gelsin
+  setTimeout(()=>playRatingSound(rating),300);
   const{doc,setDoc}=_firestore;
   try{
     await setDoc(doc(_db,`users/${_uid}/dayNotes`,key),{rating,ratingAngle:angle,ratingDx:dx,ratingDy:dy},{merge:true});
